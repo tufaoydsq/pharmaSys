@@ -1,0 +1,227 @@
+{% extends 'main.html' %}
+{% block content %}
+
+    {% include 'navbar.html' %}
+
+    <div class="flex-1 ml-64 p-8" id="main-content">
+        <div class="mb-8" id="page-header">
+            <div class="flex justify-between items-center">
+                <div>
+                    <h2 class="text-xl font-bold text-gray-900 mb-2">Gestão de Estoque</h2>
+                    <p class="text-gray-600">Controle completo do inventário da farmácia</p>
+                </div>
+                <div class="flex justify-between">
+                    <a class="bg-pharmacy-green hover:bg-pharmacy-green-dark text-white px-6 py-3 rounded-xl font-medium transition-colors flex items-center shadow-lg mx-2"
+                       id="add-product-btn" href="{% url 'cadastrar_producto' %}">
+                        <i class="mr-2" data-fa-i2svg="">
+                            <svg aria-hidden="true" class="svg-inline--fa fa-plus" data-fa-i2svg="" data-icon="plus"
+                                 data-prefix="fas" focusable="false" role="img" viewBox="0 0 448 512"
+                                 xmlns="http://www.w3.org/2000/svg">
+                                <path d="M256 80c0-17.7-14.3-32-32-32s-32 14.3-32 32V224H48c-17.7 0-32 14.3-32 32s14.3 32 32 32H192V432c0 17.7 14.3 32 32 32s32-14.3 32-32V288H400c17.7 0 32-14.3 32-32s-14.3-32-32-32H256V80z"
+                                      fill="currentColor"></path>
+                            </svg>
+                        </i>
+                        Adicionar Produto
+                    </a>
+
+                    <a class="bg-pharmacy-green hover:bg-pharmacy-green-dark text-white px-6 py-3 rounded-xl font-medium transition-colors shadow-lg"
+                       href="{% url 'categorias_list' %}">
+                        listar categorias
+                    </a>
+                </div>
+
+            </div>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm p-6 border border-pharmacy-gray mb-8" id="filters-section">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4">Filtros de Busca</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="md:col-span-1" id="search-field">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Buscar Produto</label>
+                    <div class="relative">
+                        <input class="w-full pl-10 pr-4 py-3 border border-pharmacy-gray rounded-lg focus:ring-2 focus:ring-pharmacy-green focus:border-transparent"
+                               placeholder="Nome ou código de barras..."
+                               type="text">
+                        <i class="absolute left-3 top-4 text-gray-400" data-fa-i2svg="">
+                            <svg aria-hidden="true" class="svg-inline--fa fa-magnifying-glass" data-fa-i2svg=""
+                                 data-icon="magnifying-glass" data-prefix="fas" focusable="false"
+                                 role="img" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352a144 144 0 1 0 0-288 144 144 0 1 0 0 288z"
+                                      fill="currentColor"></path>
+                            </svg>
+                        </i>
+                    </div>
+                </div>
+
+                <div id="category-filter">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Categoria</label>
+                    <select class="w-full px-4 py-3 border border-pharmacy-gray rounded-lg focus:ring-2 focus:ring-pharmacy-green focus:border-transparent">
+                        <option>Todas as Categorias</option>
+                        <option>Medicamentos</option>
+                        <option>Cosméticos</option>
+                        <option>Suplementos</option>
+                        <option>Higiene Pessoal</option>
+                        <option>Perfumaria</option>
+                    </select>
+                </div>
+
+                <div id="status-filter">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Status do Estoque</label>
+                    <select class="w-full px-4 py-3 border border-pharmacy-gray rounded-lg focus:ring-2 focus:ring-pharmacy-green focus:border-transparent">
+                        <option>Todos os Status</option>
+                        <option>OK - Estoque Normal</option>
+                        <option>Baixo - Atenção</option>
+                        <option>Crítico - Urgente</option>
+                        <option>Esgotado</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm border border-pharmacy-gray overflow-hidden" id="stock-table">
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead class="bg-gray-50 border-b border-pharmacy-gray">
+                    <tr>
+                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                            Nome do Produto
+                        </th>
+                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                            Código de Barras
+                        </th>
+                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                            Categoria
+                        </th>
+                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                            Preço de Venda
+                        </th>
+                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                            Quantidade Atual
+                        </th>
+                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                            Validade Mais Próxima
+                        </th>
+                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                            Status de Estoque
+                        </th>
+                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                            Ações
+                        </th>
+                    </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-pharmacy-gray">
+                    {% for producto in productos %}
+                        <tr class="hover:bg-gray-50 transition-colors">
+
+                            <!-- Nome + Categoria -->
+                            <td class="px-6 py-4">
+                                <div class="text-sm font-semibold text-gray-900">{{ producto.nome }}</div>
+                                <div class="text-sm text-gray-500">{{ producto.categoria.nome }}</div>
+                            </td>
+
+                            <!-- Código de Barras -->
+                            <td class="px-6 py-4 font-mono text-sm text-gray-700">
+                                {{ producto.codigo_barras }}
+                            </td>
+
+                            <!-- Tipo de Categoria -->
+                            <td class="px-6 py-4">
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                    {{ producto.categoria.tipo }}
+                </span>
+                            </td>
+
+                            <!-- Preço -->
+                            <td class="px-6 py-4 text-sm font-semibold text-gray-900">
+                                {{ producto.preco_venda }} MT
+                            </td>
+
+                            <!-- Estoque total -->
+                            <td class="px-6 py-4 text-sm text-gray-900">
+                                {{ producto.estoque_total }} unidades
+                            </td>
+
+                            <!-- Validade mais próxima -->
+                            <td class="px-6 py-4 text-sm text-gray-900">
+                                {% if producto.validade_mais_proxima %}
+                                    {{ producto.validade_mais_proxima|date:"d/m/Y" }}
+                                {% else %}
+                                    <span class="text-gray-400 italic">Sem validade</span>
+                                {% endif %}
+                            </td>
+
+                            <!-- Status de Estoque -->
+                            <td class="px-6 py-4">
+                                {% if producto.status_estoque == "esgotado" %}
+                                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-red-100 text-red-800">
+                        ❌ Esgotado
+                    </span>
+                                {% elif producto.status_estoque == "baixo" %}
+                                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+                        ⚠️ Baixo Estoque
+                    </span>
+                                {% else %}
+                                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                        ✅ OK
+                    </span>
+                                {% endif %}
+                            </td>
+
+                            <!-- Ações -->
+                            <td class="px-6 py-4">
+                                <div class="flex space-x-3">
+                                    <a href="#"
+                                       class="text-blue-600 hover:text-blue-800">✏️</a>
+                                    <a href="{% url 'remover_producto' producto.id %}"
+                                       class="text-red-600 hover:text-red-800">🗑️</a>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+
+                </table>
+            </div>
+        </div>
+
+        <div class="flex justify-between items-center mt-6" id="pagination">
+            <div class="text-sm text-gray-700">
+                Mostrando
+                <span class="font-medium">{{ page_obj.start_index }}</span>
+                a
+                <span class="font-medium">{{ page_obj.end_index }}</span>
+                de
+                <span class="font-medium">{{ page_obj.paginator.count }}</span> productos
+            </div>
+
+            <!-- Botões -->
+            <div class="flex space-x-1">
+                {% if page_obj.has_previous %}
+                    <a href="?page={{ page_obj.previous_page_number }}"
+                       class="px-3 py-1 bg-gray-200 rounded hover:bg-gray-300">Anterior</a>
+                {% else %}
+                    <span class="px-3 py-1 bg-gray-100 text-gray-400 rounded">Anterior</span>
+                {% endif %}
+
+                <!-- Números -->
+                {% for num in page_obj.paginator.page_range %}
+                    {% if page_obj.number == num %}
+                        <span class="px-3 py-1 bg-green-600 text-white rounded">{{ num }}</span>
+                    {% else %}
+                        <a href="?page={{ num }}"
+                           class="px-3 py-1 bg-gray-200 rounded hover:bg-gray-300">{{ num }}</a>
+                    {% endif %}
+                {% endfor %}
+
+                {% if page_obj.has_next %}
+                    <a href="?page={{ page_obj.next_page_number }}"
+                       class="px-3 py-1 bg-gray-200 rounded hover:bg-gray-300">Próxima</a>
+                {% else %}
+                    <span class="px-3 py-1 bg-gray-100 text-gray-400 rounded">Próxima</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+
+{% endblock %}

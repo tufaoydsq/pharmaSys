@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>PharmaSys</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Fonte Inter completa -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100;200;300;500;600;700;800;900&amp;display=swap"
+          rel="stylesheet">
+
+    <!-- Font Awesome 6.4.0 -->
+    <script crossorigin="anonymous" referrerpolicy="no-referrer"
+            src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+
+    <!-- Main css -->
+    <style>
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+    </style>
+
+    <script>
+        tailwind.config = {
+        "theme": {
+            "extend": {
+                "colors": {
+                    "pharmacy-green": {
+                        "light": "#4ade80",
+                        "DEFAULT": "#22c55e",
+                        "dark": "#16a34a"
+                    },
+                    "pharmacy-gray": {
+                        "light": "#f3f4f6",
+                        "DEFAULT": "#e5e7eb",
+                        "dark": "#d1d5db"
+                    }
+                },
+                "fontFamily": {
+                    "poppins": [
+                        "Poppins",
+                        "sans-serif"
+                    ],
+                    "sans": [
+                        "Inter",
+                        "sans-serif"
+                    ]
+                }
+            }
+        }
+    };</script>
+</head>
+<body class="bg-gradient-to-br from-pharmacy-gray-light to-white min-h-screen font-sans"
+      data-gr-ext-installed="" data-new-gr-c-s-check-loaded="14.1246.0">
+
+{% block content %}
+
+{% endblock %}
+
+
+</body>
+</html>
