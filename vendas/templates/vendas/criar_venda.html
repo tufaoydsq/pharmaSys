@@ -1,0 +1,830 @@
+{% extends 'main.html' %}
+{% load static %}
+
+{% block content %}
+
+{% include 'navbar.html' %}
+
+<div class="flex-1 ml-64 p-8" id="main-content">
+    <div class="mb-8" id="page-header">
+        <h1 class="text-2xl font-bold text-gray-900">Nova Venda</h1>
+        <p class="text-gray-600">Registre uma nova venda no sistema</p>
+    </div>
+
+    <!-- Mensagens -->
+    {% if messages %}
+    <div class="mb-6">
+        {% for message in messages %}
+        <div class="p-4 rounded-lg {% if message.tags == 'success' %}bg-green-100 text-green-800{% else %}bg-red-100 text-red-800{% endif %}">
+            {{ message }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <form method="POST" action="{% url 'criar_venda' %}" id="venda-form">
+        {% csrf_token %}
+        <input type="hidden" name="itens_venda" id="itens-venda-input">
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Seção de Itens -->
+            <div class="lg:col-span-2" id="sale-items-section">
+                <!-- Busca Rápida de Produtos -->
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+                        <svg class="w-5 h-5 mr-2 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                        </svg>
+                        Buscar Produto
+                    </h3>
+                    <div class="flex gap-4">
+                        <div class="flex-1 relative">
+                            <input type="text" id="busca-produto" placeholder="Digite nome, código de barras ou princípio ativo..."
+                                   class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors">
+                            <div id="resultados-busca" class="hidden absolute z-10 mt-1 w-full bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto"></div>
+                        </div>
+                        <button type="button" id="btn-buscar" class="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors flex items-center">
+                            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                            </svg>
+                            Buscar
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Seleção de Cliente -->
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+                        <svg class="w-5 h-5 mr-2 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                        </svg>
+                        Informações do Cliente
+                    </h3>
+                    <div class="flex items-center gap-4">
+                        <div class="flex-1">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Selecionar Cliente</label>
+                            <select id="cliente" name="cliente" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors">
+                                <option value="">Cliente não identificado</option>
+                                {% for cliente in clientes %}
+                                    <option value="{{ cliente.id }}">{{ cliente.nome }} - {{ cliente.telefone }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <button type="button" id="btn-novo-cliente" class="bg-green-600 text-white px-4 py-3 rounded-lg hover:bg-green-700 transition-colors flex items-center mt-6">
+                            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                            </svg>
+                            Novo
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Itens da Venda -->
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200">
+                    <div class="p-6 border-b border-gray-200 flex justify-between items-center">
+                        <h3 class="text-lg font-semibold text-gray-900 flex items-center">
+                            <svg class="w-5 h-5 mr-2 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                            </svg>
+                            Itens da Venda
+                        </h3>
+                        <span class="bg-blue-100 text-blue-800 text-sm font-medium px-3 py-1 rounded-full" id="contador-itens">
+                            0 itens
+                        </span>
+                    </div>
+
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Produto</th>
+                                <th class="px-6 py-3 text-center text-xs font-semibold text-gray-600 uppercase">Qtd</th>
+                                <th class="px-6 py-3 text-right text-xs font-semibold text-gray-600 uppercase">Preço Unit.</th>
+                                <th class="px-6 py-3 text-right text-xs font-semibold text-gray-600 uppercase">Desconto</th>
+                                <th class="px-6 py-3 text-right text-xs font-semibold text-gray-600 uppercase">Subtotal</th>
+                                <th class="px-6 py-3 text-center text-xs font-semibold text-gray-600 uppercase">Ações</th>
+                            </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-200" id="cart-body">
+                                <!-- Itens serão adicionados dinamicamente -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Mensagem carrinho vazio -->
+                    <div id="empty-cart" class="p-8 text-center text-gray-500">
+                        <svg class="w-16 h-16 mx-auto text-gray-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                        </svg>
+                        <p class="text-lg font-medium mb-2">Carrinho vazio</p>
+                        <p class="text-sm">Adicione produtos usando a busca acima</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Seção de Pagamento -->
+            <div class="lg:col-span-1" id="payment-section">
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 sticky top-24">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-6 flex items-center">
+                        <svg class="w-5 h-5 mr-2 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        Pagamento
+                    </h3>
+
+                    <!-- Totais -->
+                    <div class="mb-6" id="total-section">
+                        <div class="bg-blue-50 p-4 rounded-lg mb-4 border border-blue-100">
+                            <div class="text-center">
+                                <div class="text-sm text-blue-600 mb-1">Total da Venda</div>
+                                <div class="text-3xl font-bold text-blue-800" id="total-venda">0,00 MZN</div>
+                            </div>
+                        </div>
+
+                        <div class="space-y-3 text-sm">
+                            <div class="flex justify-between">
+                                <span class="text-gray-600">Subtotal:</span>
+                                <span class="font-medium" id="subtotal">0,00 MZN</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-600">Desconto Total:</span>
+                                <span class="font-medium text-red-600" id="desconto-total">0,00 MZN</span>
+                            </div>
+                            <hr class="border-gray-200">
+                            <div class="flex justify-between font-bold text-lg">
+                                <span>Total:</span>
+                                <span class="text-blue-800" id="total-final">0,00 MZN</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Desconto -->
+                    <div class="mb-6" id="discount-section">
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Desconto Global</label>
+                        <div class="flex gap-2">
+                            <input type="number" id="desconto-global" min="0" step="0.01" placeholder="0,00"
+                                   class="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            <select id="tipo-desconto" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                <option value="valor">MZN</option>
+                                <option value="percentual">%</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Forma de Pagamento -->
+                    <div class="mb-6">
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Forma de pagamento *</label>
+                        <select name="forma_pagamento" id="forma_pagamento" required
+                            class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors">
+                            <option value="">Selecione a forma de pagamento...</option>
+                            {% for value, label in formas_pagamento %}
+                                <option value="{{ value }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Observações -->
+                    <div class="mb-6">
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Observações</label>
+                        <textarea name="observacoes" rows="3"
+                            class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+                            placeholder="Notas sobre a venda..."></textarea>
+                    </div>
+
+                    <!-- Botões de Ação -->
+                    <div class="space-y-3">
+                        <button type="submit" id="btn-finalizar"
+                                class="w-full bg-blue-600 hover:bg-blue-700 text-white py-4 rounded-lg font-bold text-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center">
+                            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                            </svg>
+                            Finalizar Venda
+                        </button>
+                        <button type="button" id="btn-cancelar"
+                                class="w-full bg-gray-500 hover:bg-gray-600 text-white py-3 rounded-lg font-medium transition-colors flex items-center justify-center">
+                            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                            </svg>
+                            Cancelar Venda
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Modal Novo Cliente -->
+<div id="modal-cliente" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-xl p-6 w-full max-w-md">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-lg font-semibold">Novo Cliente</h3>
+            <button type="button" id="btn-fechar-modal" class="text-gray-400 hover:text-gray-600">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+            </button>
+        </div>
+
+        <form id="form-novo-cliente">
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-semibold mb-1">Nome *</label>
+                    <input type="text" name="nome" required
+                           class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold mb-1">Telefone *</label>
+                    <input type="tel" name="telefone" required
+                           class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold mb-1">Email</label>
+                    <input type="email" name="email"
+                           class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                </div>
+            </div>
+            <div class="flex gap-3 mt-6">
+                <button type="submit" class="flex-1 bg-blue-600 text-white py-3 rounded-lg font-medium hover:bg-blue-700 transition-colors">
+                    Salvar
+                </button>
+                <button type="button" id="btn-cancelar-cliente" class="flex-1 bg-gray-300 py-3 rounded-lg font-medium hover:bg-gray-400 transition-colors">
+                    Cancelar
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+// Formatação de moeda
+const fmt = new Intl.NumberFormat('pt-MZ', {
+    style: 'currency',
+    currency: 'MZN',
+    minimumFractionDigits: 2
+});
+
+// Estado da aplicação
+let estado = {
+    carrinho: [],
+    descontoGlobal: 0,
+    tipoDescontoGlobal: 'valor',
+    produtos: []
+};
+
+// Elementos DOM
+const elementos = {
+    form: document.getElementById('venda-form'),
+    buscaProduto: document.getElementById('busca-produto'),
+    resultadosBusca: document.getElementById('resultados-busca'),
+    clienteSelect: document.getElementById('cliente'),
+    cartBody: document.getElementById('cart-body'),
+    emptyCart: document.getElementById('empty-cart'),
+    contadorItens: document.getElementById('contador-itens'),
+    subtotalEl: document.getElementById('subtotal'),
+    descontoTotalEl: document.getElementById('desconto-total'),
+    totalVendaEl: document.getElementById('total-venda'),
+    totalFinalEl: document.getElementById('total-final'),
+    descontoGlobal: document.getElementById('desconto-global'),
+    tipoDesconto: document.getElementById('tipo-desconto'),
+    btnFinalizar: document.getElementById('btn-finalizar'),
+    modalCliente: document.getElementById('modal-cliente'),
+    selectProduto: document.getElementById('select-produto'),
+    inputQuantidade: document.getElementById('input-quantidade'),
+    inputDescontoItem: document.getElementById('input-desconto'),
+    btnAdicionar: document.getElementById('btn-adicionar')
+};
+
+// Inicialização
+document.addEventListener('DOMContentLoaded', function() {
+    inicializarEventos();
+    carregarProdutos();
+    atualizarInterface();
+});
+
+// Carregar produtos do banco de dados
+async function carregarProdutos() {
+    try {
+        const response = await fetch('/api/produtos/');
+        if (!response.ok) {
+            throw new Error('Erro ao carregar produtos');
+        }
+
+        estado.produtos = await response.json();
+        preencherSelectProdutos();
+
+    } catch (error) {
+        console.error('Erro ao carregar produtos:', error);
+        mostrarErro('Erro ao carregar produtos. Recarregue a página.');
+    }
+}
+
+// Preencher o select de produtos
+function preencherSelectProdutos() {
+    if (!elementos.selectProduto) return;
+
+    elementos.selectProduto.innerHTML = '<option value="">Selecione um produto</option>';
+
+    estado.produtos.forEach(produto => {
+        const option = document.createElement('option');
+        option.value = produto.id;
+        option.textContent = `${produto.nome} - ${fmt.format(produto.preco_venda)}`;
+        option.dataset.preco = produto.preco_venda;
+        option.dataset.controlado = produto.controlado;
+        option.dataset.nome = produto.nome;
+        elementos.selectProduto.appendChild(option);
+    });
+}
+
+
+
+
+
+
+// Preencher o select de produtos
+function preencherSelectProdutos() {
+    if (!elementos.selectProduto) return;
+
+    elementos.selectProduto.innerHTML = '<option value="">Selecione um produto</option>';
+
+    estado.produtos.forEach(produto => {
+        const option = document.createElement('option');
+        option.value = produto.id;
+        option.textContent = `${produto.nome} - ${fmt.format(produto.preco_venda)}`;
+        option.dataset.preco = produto.preco_venda;
+        option.dataset.controlado = produto.controlado;
+        option.dataset.nome = produto.nome;
+        elementos.selectProduto.appendChild(option);
+    });
+}
+
+function inicializarEventos() {
+    // Busca de produtos
+    if (elementos.buscaProduto) {
+        elementos.buscaProduto.addEventListener('input', debounce(buscarProdutos, 300));
+        elementos.buscaProduto.addEventListener('focus', mostrarResultadosBusca);
+    }
+
+    document.addEventListener('click', fecharResultadosBusca);
+
+    // Adicionar produto manualmente
+    if (elementos.btnAdicionar) {
+        elementos.btnAdicionar.addEventListener('click', adicionarProdutoManual);
+    }
+
+    // Novo cliente
+    if (elementos.btnNovoCliente) {
+        elementos.btnNovoCliente.addEventListener('click', mostrarModalCliente);
+    }
+
+    if (elementos.btnCancelarCliente) {
+        elementos.btnCancelarCliente.addEventListener('click', fecharModalCliente);
+    }
+
+    if (elementos.btnFecharModal) {
+        elementos.btnFecharModal.addEventListener('click', fecharModalCliente);
+    }
+
+    if (elementos.formNovoCliente) {
+        elementos.formNovoCliente.addEventListener('submit', salvarNovoCliente);
+    }
+
+    // Desconto global
+    if (elementos.descontoGlobal) {
+        elementos.descontoGlobal.addEventListener('input', atualizarTotais);
+    }
+
+    if (elementos.tipoDesconto) {
+        elementos.tipoDesconto.addEventListener('change', atualizarTotais);
+    }
+
+    // Cancelar venda
+    if (elementos.btnCancelar) {
+        elementos.btnCancelar.addEventListener('click', () => {
+            if (confirm('Tem certeza que deseja cancelar a venda? Todos os itens serão perdidos.')) {
+                window.location.href = "{% url 'listar_vendas' %}";
+            }
+        });
+    }
+
+    // Submit do formulário
+    if (elementos.form) {
+        elementos.form.addEventListener('submit', finalizarVenda);
+    }
+}
+
+// Funções de busca - BUSCA POR NOME
+async function buscarProdutos() {
+    const termo = elementos.buscaProduto.value.trim();
+    if (termo.length < 2) {
+        if (elementos.resultadosBusca) {
+            elementos.resultadosBusca.classList.add('hidden');
+        }
+        return;
+    }
+
+    try {
+        // Buscar produtos no banco de dados via API - busca por nome
+        const response = await fetch(`/api/produtos/buscar/?nome=${encodeURIComponent(termo)}`);
+
+        if (!response.ok) {
+            throw new Error('Erro na busca de produtos');
+        }
+
+        const produtos = await response.json();
+        mostrarResultadosBusca(produtos);
+
+    } catch (error) {
+        console.error('Erro na busca:', error);
+        if (elementos.resultadosBusca) {
+            elementos.resultadosBusca.innerHTML = '<div class="p-3 text-red-600">Erro ao buscar produtos</div>';
+            elementos.resultadosBusca.classList.remove('hidden');
+        }
+    }
+}
+
+function mostrarResultadosBusca(produtos) {
+    if (!elementos.resultadosBusca) return;
+
+    if (produtos.length === 0) {
+        elementos.resultadosBusca.innerHTML = '<div class="p-3 text-gray-500">Nenhum produto encontrado</div>';
+    } else {
+        elementos.resultadosBusca.innerHTML = produtos.map(produto => `
+            <div class="p-3 hover:bg-blue-50 cursor-pointer border-b border-gray-200 produto-item transition-colors"
+                 data-id="${produto.id}"
+                 data-nome="${produto.nome}"
+                 data-preco="${produto.preco_venda}"
+                 data-controlado="${produto.controlado}">
+                <div class="font-semibold text-gray-900">${produto.nome}</div>
+                <div class="text-sm text-gray-600 mt-1">${fmt.format(produto.preco_venda)}</div>
+                <div class="text-xs text-gray-500 mt-1">Categoria: ${produto.categoria} • Estoque: ${produto.estoque_total || 0}</div>
+            </div>
+        `).join('');
+    }
+
+    elementos.resultadosBusca.classList.remove('hidden');
+
+    // Adicionar evento de clique aos resultados
+    document.querySelectorAll('.produto-item').forEach(item => {
+        item.addEventListener('click', () => adicionarAoCarrinho(item.dataset));
+    });
+}
+
+function fecharResultadosBusca(e) {
+    if (elementos.resultadosBusca &&
+        !elementos.resultadosBusca.contains(e.target) &&
+        e.target !== elementos.buscaProduto) {
+        elementos.resultadosBusca.classList.add('hidden');
+    }
+}
+
+// Adicionar produto ao carrinho a partir da busca
+function adicionarAoCarrinho(dadosProduto) {
+    const produtoExistente = estado.carrinho.find(item => item.id == dadosProduto.id);
+
+    if (produtoExistente) {
+        if (dadosProduto.controlado === 'true' && produtoExistente.quantidade >= 1) {
+            alert('Medicamento controlado: limite de 1 unidade por venda');
+            return;
+        }
+        produtoExistente.quantidade += 1;
+    } else {
+        estado.carrinho.push({
+            id: dadosProduto.id,
+            nome: dadosProduto.nome,
+            preco: parseFloat(dadosProduto.preco),
+            quantidade: 1,
+            desconto: 0,
+            controlado: dadosProduto.controlado === 'true'
+        });
+    }
+
+    if (elementos.buscaProduto) {
+        elementos.buscaProduto.value = '';
+    }
+    if (elementos.resultadosBusca) {
+        elementos.resultadosBusca.classList.add('hidden');
+    }
+    atualizarInterface();
+}
+
+// Adicionar produto manualmente através do select
+function adicionarProdutoManual() {
+    if (!elementos.selectProduto || !elementos.inputQuantidade) return;
+
+    const produtoId = elementos.selectProduto.value;
+    const quantidade = parseInt(elementos.inputQuantidade.value) || 1;
+    const desconto = parseFloat(elementos.inputDescontoItem.value) || 0;
+
+    if (!produtoId) {
+        alert('Selecione um produto');
+        return;
+    }
+
+    const produtoSelecionado = elementos.selectProduto.options[elementos.selectProduto.selectedIndex];
+    const preco = parseFloat(produtoSelecionado.dataset.preco);
+    const controlado = produtoSelecionado.dataset.controlado === 'true';
+    const nome = produtoSelecionado.dataset.nome;
+
+    // Verificar se é controlado e já existe no carrinho
+    if (controlado) {
+        const existeControlado = estado.carrinho.find(item => item.id == produtoId);
+        if (existeControlado) {
+            alert('Medicamento controlado: limite de 1 unidade por venda');
+            return;
+        }
+
+        if (quantidade > 1) {
+            alert('Medicamento controlado: quantidade máxima é 1 unidade');
+            return;
+        }
+    }
+
+    // Verificar se o produto já está no carrinho
+    const produtoExistente = estado.carrinho.find(item => item.id == produtoId);
+
+    if (produtoExistente) {
+        produtoExistente.quantidade += quantidade;
+        produtoExistente.desconto = desconto;
+    } else {
+        estado.carrinho.push({
+            id: produtoId,
+            nome: nome,
+            preco: preco,
+            quantidade: quantidade,
+            desconto: desconto,
+            controlado: controlado
+        });
+    }
+
+    // Limpar formulário
+    elementos.selectProduto.value = '';
+    elementos.inputQuantidade.value = '1';
+    elementos.inputDescontoItem.value = '0';
+
+    atualizarInterface();
+}
+
+function removerDoCarrinho(index) {
+    estado.carrinho.splice(index, 1);
+    atualizarInterface();
+}
+
+function atualizarQuantidade(index, novaQuantidade) {
+    const item = estado.carrinho[index];
+    if (item.controlado && novaQuantidade > 1) {
+        alert('Medicamento controlado: limite de 1 unidade por venda');
+        return;
+    }
+
+    item.quantidade = Math.max(1, parseInt(novaQuantidade) || 1);
+    atualizarInterface();
+}
+
+function atualizarDesconto(index, novoDesconto) {
+    const item = estado.carrinho[index];
+    const maxDesconto = item.preco;
+    item.desconto = Math.max(0, Math.min(maxDesconto, parseFloat(novoDesconto) || 0));
+    atualizarInterface();
+}
+
+// Cálculos e atualizações
+function calcularTotais() {
+    const subtotal = estado.carrinho.reduce((total, item) => total + (item.preco * item.quantidade), 0);
+    const descontoItens = estado.carrinho.reduce((total, item) => total + (item.desconto * item.quantidade), 0);
+
+    let descontoGlobal = parseFloat(elementos.descontoGlobal.value) || 0;
+    if (elementos.tipoDesconto.value === 'percentual') {
+        descontoGlobal = (subtotal * descontoGlobal) / 100;
+    }
+
+    const descontoTotal = descontoItens + descontoGlobal;
+    const totalFinal = Math.max(0, subtotal - descontoTotal);
+
+    return { subtotal, descontoItens, descontoGlobal, descontoTotal, totalFinal };
+}
+
+function atualizarInterface() {
+    const { subtotal, descontoTotal, totalFinal } = calcularTotais();
+
+    // Atualizar totais
+    if (elementos.subtotalEl) elementos.subtotalEl.textContent = fmt.format(subtotal);
+    if (elementos.descontoTotalEl) elementos.descontoTotalEl.textContent = fmt.format(descontoTotal);
+    if (elementos.totalVendaEl) elementos.totalVendaEl.textContent = fmt.format(subtotal);
+    if (elementos.totalFinalEl) elementos.totalFinalEl.textContent = fmt.format(totalFinal);
+
+    // Atualizar contador de itens
+    if (elementos.contadorItens) {
+        const totalItens = estado.carrinho.reduce((total, item) => total + item.quantidade, 0);
+        elementos.contadorItens.textContent = `${totalItens} ${totalItens === 1 ? 'item' : 'itens'}`;
+    }
+
+    // Atualizar tabela
+    if (elementos.cartBody) {
+        elementos.cartBody.innerHTML = estado.carrinho.map((item, index) => `
+            <tr class="hover:bg-gray-50 transition-colors">
+                <td class="px-6 py-4">
+                    <div class="text-sm font-medium text-gray-900">${item.nome}</div>
+                    ${item.controlado ? '<span class="text-xs text-red-600 bg-red-100 px-2 py-1 rounded-full">Controlado</span>' : ''}
+                </td>
+                <td class="px-6 py-4 text-center">
+                    <input type="number" min="1" value="${item.quantidade}"
+                           onchange="atualizarQuantidade(${index}, this.value)"
+                           class="w-16 text-center border border-gray-300 rounded py-1 px-2 focus:ring-2 focus:ring-blue-500 ${item.controlado ? 'bg-gray-100 cursor-not-allowed' : ''}"
+                           ${item.controlado ? 'readonly' : ''}>
+                </td>
+                <td class="px-6 py-4 text-right font-mono">${fmt.format(item.preco)}</td>
+                <td class="px-6 py-4 text-right">
+                    <input type="number" min="0" max="${item.preco}" step="0.01"
+                           value="${item.desconto.toFixed(2)}"
+                           onchange="atualizarDesconto(${index}, this.value)"
+                           class="w-20 text-right border border-gray-300 rounded py-1 px-2 focus:ring-2 focus:ring-blue-500">
+                </td>
+                <td class="px-6 py-4 text-right font-mono font-medium">
+                    ${fmt.format((item.preco - item.desconto) * item.quantidade)}
+                </td>
+                <td class="px-6 py-4 text-center">
+                    <button onclick="removerDoCarrinho(${index})"
+                            class="text-red-600 hover:text-red-800 transition-colors p-1 rounded-full hover:bg-red-100">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                        </svg>
+                    </button>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    // Mostrar/ocultar mensagem de carrinho vazio
+    if (elementos.emptyCart) {
+        elementos.emptyCart.style.display = estado.carrinho.length ? 'none' : 'block';
+    }
+
+    if (elementos.cartBody) {
+        elementos.cartBody.style.display = estado.carrinho.length ? '' : 'none';
+    }
+
+    // Habilitar/desabilitar finalização
+    if (elementos.btnFinalizar) {
+        elementos.btnFinalizar.disabled = estado.carrinho.length === 0;
+    }
+
+    // Atualizar input hidden para envio do formulário
+    if (elementos.form) {
+        document.getElementById('itens-venda-input').value = JSON.stringify(
+            estado.carrinho.map(item => ({
+                produto_id: item.id,
+                quantidade: item.quantidade,
+                preco_unitario: item.preco,
+                desconto: item.desconto
+            }))
+        );
+    }
+}
+
+// Funções do cliente
+function mostrarModalCliente() {
+    if (elementos.modalCliente) {
+        elementos.modalCliente.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+    }
+}
+
+function fecharModalCliente() {
+    if (elementos.modalCliente) {
+        elementos.modalCliente.classList.add('hidden');
+        document.body.style.overflow = 'auto';
+    }
+
+    if (elementos.formNovoCliente) {
+        elementos.formNovoCliente.reset();
+    }
+}
+
+async function salvarNovoCliente(e) {
+    e.preventDefault();
+    const formData = new FormData(e.target);
+
+    try {
+        // Salvar cliente no banco de dados
+        const response = await fetch('/api/clientes/criar/', {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': getCSRFToken(),
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                nome: formData.get('nome'),
+                telefone: formData.get('telefone'),
+                email: formData.get('email')
+            })
+        });
+
+        if (!response.ok) {
+            throw new Error('Erro ao salvar cliente');
+        }
+
+        const novoCliente = await response.json();
+
+        // Adicionar novo cliente ao select
+        if (elementos.clienteSelect) {
+            const option = document.createElement('option');
+            option.value = novoCliente.id;
+            option.textContent = `${novoCliente.nome} - ${novoCliente.telefone}`;
+            elementos.clienteSelect.appendChild(option);
+            elementos.clienteSelect.value = novoCliente.id;
+        }
+
+        fecharModalCliente();
+        mostrarSucesso('Cliente cadastrado com sucesso!');
+
+    } catch (error) {
+        console.error('Erro:', error);
+        mostrarErro('Erro ao salvar cliente');
+    }
+}
+
+// Finalização da venda
+function finalizarVenda(e) {
+    e.preventDefault();
+
+    if (estado.carrinho.length === 0) {
+        mostrarErro('Adicione pelo menos um produto à venda');
+        return;
+    }
+
+    const formaPagamento = document.getElementById('forma_pagamento');
+    if (!formaPagamento || !formaPagamento.value) {
+        mostrarErro('Selecione uma forma de pagamento');
+        return;
+    }
+
+    // Mostrar confirmação
+    const { totalFinal } = calcularTotais();
+    if (confirm(`Confirmar venda no valor de ${fmt.format(totalFinal)}?`)) {
+        elementos.form.submit();
+    }
+}
+
+// Utilitários
+function debounce(func, wait) {
+    let timeout;
+    return function executedFunction(...args) {
+        const later = () => {
+            clearTimeout(timeout);
+            func(...args);
+        };
+        clearTimeout(timeout);
+        timeout = setTimeout(later, wait);
+    };
+}
+
+// Obter token CSRF
+function getCSRFToken() {
+    const cookieValue = document.cookie
+        .split('; ')
+        .find(row => row.startsWith('csrftoken='))
+        ?.split('=')[1];
+    return cookieValue;
+}
+
+// Mostrar mensagens de sucesso/erro
+function mostrarSucesso(mensagem) {
+    // Implementar lógica de exibição de mensagens de sucesso
+    alert(mensagem);
+}
+
+function mostrarErro(mensagem) {
+    // Implementar lógica de exibição de mensagens de erro
+    alert(mensagem);
+}
+
+// Expor funções globalmente para uso nos eventos inline
+window.atualizarQuantidade = atualizarQuantidade;
+window.atualizarDesconto = atualizarDesconto;
+window.removerDoCarrinho = removerDoCarrinho;
+</script>
+
+<style>
+.sticky {
+    position: sticky;
+}
+.hidden {
+    display: none;
+}
+#resultados-busca {
+    border: 1px solid #e5e7eb;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+.produto-item:hover {
+    background-color: #f0f9ff;
+}
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+</style>
+
+{% endblock %}

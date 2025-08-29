@@ -93,7 +93,9 @@ class Produto(models.Model):
         lote = self.lote_set.filter(data_validade__gte=date.today()).order_by("data_validade").first()
         return lote.data_validade if lote else None
 
-
+# colocar essa informacao nos relatorios:
+# colocar
+#
 class Lote(models.Model):
     produto = models.ForeignKey(Produto, on_delete=models.CASCADE)
     numero_lote = models.CharField(max_length=50)
